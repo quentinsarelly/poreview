@@ -16,3 +16,6 @@ po_test_2.csv
 *:Zone.Identifier
 # Local listener output; the deployed listener logs to stdout instead.
 listener.log
+
+# records_export.py output -- business data, keep out of git.
+exports/

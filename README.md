@@ -403,6 +403,38 @@ a reliable deployment for a team to depend on. If this proves useful, move
 `slack_listener.py` (unchanged) to a small always-on VPS instead of running
 it here.
 
+## Exporting PO and BOL records (finance)
+
+`records_export.py` writes Target's EDI POs and shipment/BOL history from
+Spring to CSV. Read-only. It is separate from the review/invoicing flow and
+was built for lender due diligence. It can be re-run monthly to keep a record.
+
+```bash
+python records_export.py                    # everything Spring holds
+python records_export.py --month 2026-11    # one calendar month
+python records_export.py --since 2026-09-01 --until 2026-11-30
+```
+
+Output goes to `exports/<range>/` (git-ignored): `target_pos.csv` (one row
+per PO), `target_po_lines.csv` (one row per line) and `target_shipments.csv`
+(one row per ASN, with BOL). POs are filtered by `po_created` and shipments by
+ship date.
+
+Limits:
+
+- Spring's Target history starts at **2026-06-10**, when POs began flowing
+  through Spring. Anything older has to come from elsewhere.
+- These are BOL **numbers** as sent to Target on the 856, not signed BOL
+  documents. Spring holds no BOL PDFs.
+- `master_bol` is empty on most shipments. `bol_number` falls back to
+  `ship_info_tracking` when that is a 17-digit VICS number. Parcel shipments
+  (FedEx/UPS) have only a tracking number, and some LTL carriers (EFW, Estes)
+  have a 10-digit number that is probably a BOL but is not confirmed.
+  `tracking_or_pro` always shows the raw value.
+- POs cancelled before shipping show up with 0 lines. The script prints a
+  warning for any PO that **shipped** but has no lines in Spring, because its
+  value reads as 0.00.
+
 ## Project layout
 
 | File | Purpose |
@@ -411,6 +443,7 @@ it here.
 | `slack_listener.py` | Slack adapter over `workflow.py`: `/po-invoice`, `/po-review`, `/po-ship-check`. |
 | `workflow.py` | Shared business logic both entry points call. Returns values or raises `WorkflowError`; never prints or exits. |
 | `invoicing.py` | Pure derivation rules for the invoice number and invoice date, plus the Camelot/Spring ship-date cross-check. |
+| `records_export.py` | Read-only CSV export of Target POs, PO lines and shipments/BOLs from Spring, for finance. |
 | `spring_client.py` | Spring Systems API client (XML responses, header-based pagination). |
 | `camelot_client.py` | Camelot 3PL (Excalibur SOAP) client for shipment quantity lookups. |
 | `csv_po.py` | Loads Spring's flattened CSV export format, for testing without API access. |

@@ -31,20 +31,27 @@ class SpringSystemsClient:
     def get_pos(self, attr: str, op: str, value: str) -> list[dict[str, Any]]:
         """Fetch all POs matching a single filter condition, e.g. attr="retailer_id",
         op="eq", following pagination until exhausted."""
+        return [_parse_po_element(el) for el in self.get_po_elements(attr, op, value)]
+
+    def get_po_elements(
+        self, attr: str, op: str, value: str
+    ) -> list[ElementTree.Element]:
+        """Same query as get_pos, but returns the raw <po> elements unparsed --
+        for callers (e.g. records_export.py) that need fields get_pos drops."""
         url: str | None = (
             f"{self.base_url.rstrip('/')}/po-outgoing/export/"
             f"po.filter.{op}.{attr}/{value}/"
             f"api_user/{self.api_user}/api_key/{self.api_key}"
         )
-        pos: list[dict[str, Any]] = []
+        elements: list[ElementTree.Element] = []
         seen_urls: set[str] = set()
         while url and url not in seen_urls:
             seen_urls.add(url)
             response = self.session.get(url, timeout=30)
             response.raise_for_status()
-            pos.extend(_parse_pos_xml(response.text))
+            elements.extend(ElementTree.fromstring(response.text).findall("po"))
             url = _next_page_url(response.headers)
-        return pos
+        return elements
 
     def get_pos_for_retailer(self, retailer_id: str) -> list[dict[str, Any]]:
         return self.get_pos("retailer_id", "eq", retailer_id)
@@ -168,11 +175,6 @@ def _next_page_url(headers: dict[str, Any]) -> str | None:
 
 def _text(el: ElementTree.Element | None, tag: str) -> str | None:
     return el.findtext(tag) if el is not None else None
-
-
-def _parse_pos_xml(xml_text: str) -> list[dict[str, Any]]:
-    root = ElementTree.fromstring(xml_text)
-    return [_parse_po_element(po_el) for po_el in root.findall("po")]
 
 
 def _parse_po_element(po_el: ElementTree.Element) -> dict[str, Any]:
