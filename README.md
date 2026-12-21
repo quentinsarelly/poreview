@@ -32,6 +32,17 @@ invoice number and date, checks Spring and Odoo for an existing invoice, and
 — only if everything passes — offers a button that creates the invoices. See
 "Invoicing a PO from Slack" below.
 
+**Daily "ready to invoice" digest.** The Slack listener checks Spring every
+weekday at 9:00am Pacific for Target POs whose ASN has been sent but that
+aren't invoiced in Spring (`po_ship_status=1`, `po_invoice_status=0`). If there
+are any, it posts one message to `SLACK_WEBHOOK_URL` listing each PO's number,
+ASN date and order value, with a reminder to get the Camelot shipment ID and
+run `/po-invoice`. If none are pending, it posts nothing. It keeps no state: a PO is
+listed each weekday until it's invoiced. To run it by hand:
+`python main.py --pending-invoices` (add `--dry-run` to print instead of post).
+The listener skips the digest, with a log warning, if `SLACK_WEBHOOK_URL` or
+`SPRING_RETAILER_ID` is unset. A restart after 9:00 skips that day's run.
+
 ## Open questions
 
 - **Spring invoicing is blocked on two things, and `SPRING_INVOICE_ENABLED`

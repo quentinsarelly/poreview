@@ -208,6 +208,12 @@ def _parse_po_element(po_el: ElementTree.Element) -> dict[str, Any]:
         # shipment-outgoing etc. all 404). Used only to cross-check Camelot's
         # ship_date, never as the primary source. See invoicing.py.
         "po_last_asn_date": _text(po_el, "po_last_asn_date"),
+        # Observed on every live Target PO (2026-12-20): ship 0/-2 + invoice 0 =
+        # not shipped; ship 1 + invoice 0 = ASN sent, awaiting invoice; ship 1 +
+        # invoice 1 = done. No other combination seen. See
+        # workflow.find_pending_invoices.
+        "po_ship_status": _text(po_el, "po_ship_status"),
+        "po_invoice_status": _text(po_el, "po_invoice_status"),
         "retailer_id": _text(po_el, "retailer_id"),
         "retailer": {"retailer_name": _text(retailer_el, "tp_name")},
         "po_items": {"po_item": items},

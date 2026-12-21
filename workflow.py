@@ -399,6 +399,43 @@ def find_spring_shipment_for_po(clients: Clients, po_num: str) -> dict[str, Any]
     return None
 
 
+@dataclass
+class PendingInvoice:
+    po_num: str
+    asn_date: str | None
+    order_value: float
+
+
+def find_pending_invoices(clients: Clients, retailer_id: str) -> list[PendingInvoice]:
+    """POs whose ASN has gone out but that Spring doesn't show as invoiced:
+    po_ship_status == "1" and po_invoice_status == "0".
+
+    Only "1" counts as shipped. It's the only shipped value observed; a value
+    Spring might use for a partial shipment has never been seen, so it isn't
+    guessed at here.
+
+    Read-only. Returns oldest ASN first, since that's the one longest overdue.
+    """
+    pending: list[PendingInvoice] = []
+    for po in fetch_retailer_pos(clients, retailer_id):
+        if po.get("po_ship_status") != "1" or po.get("po_invoice_status") != "0":
+            continue
+        value = sum(
+            float(item.get("po_item_qty_ordered") or 0)
+            * float(item.get("po_item_unit_price") or 0)
+            for item in get_line_items(po)
+        )
+        pending.append(
+            PendingInvoice(
+                po_num=str(po.get("po_num") or ""),
+                asn_date=po.get("po_last_asn_date"),
+                order_value=value,
+            )
+        )
+    pending.sort(key=lambda p: (p.asn_date or "", p.po_num))
+    return pending
+
+
 def list_invoices_since(clients: Clients, date_str: str) -> list[dict[str, Any]]:
     return clients.spring.get_invoices_created_since(date_str)
 
