@@ -437,6 +437,21 @@ it here.
 
 ## Testing without live API access
 
+### Automated tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+The suite in `tests/` needs no `.env`, credentials or network: Spring, Camelot,
+Odoo and Slack are replaced by fakes and synthetic fixtures. Never add real PO
+exports as fixtures; they're gitignored on purpose. GitHub Actions
+(`.github/workflows/tests.yml`) runs it on every pull request and every push
+to `main`.
+
+### Manual dry run
+
 ```bash
 python main.py --from-csv po_test.csv --dry-run
 ```
