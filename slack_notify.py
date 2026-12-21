@@ -366,6 +366,20 @@ def format_invoicing_outcome(outcome) -> str:
     return "\n".join(lines)
 
 
+def format_pending_invoices(pending) -> str:
+    """The daily digest: workflow.PendingInvoice list -> Slack text. Only called
+    when there's at least one; an empty day posts nothing."""
+    noun = "PO is" if len(pending) == 1 else "POs are"
+    lines = [f":receipt: *{len(pending)} Target {noun} ready to invoice* (ASN sent, not invoiced in Spring)"]
+    for p in pending:
+        asn = (p.asn_date or "")[:10] or "unknown"
+        lines.append(f"• `{p.po_num}` — ASN {asn} — ${p.order_value:,.2f}")
+    lines.append(
+        "Get the Camelot shipment ID, then use `/po-invoice PO_NUMBER SHIPMENT_ID`."
+    )
+    return "\n".join(lines)
+
+
 def post_text(text: str, webhook_url: str) -> None:
     last_error: Exception | None = None
     for attempt in range(1, _MAX_ATTEMPTS + 1):

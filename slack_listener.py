@@ -40,6 +40,7 @@ import traceback
 from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
 
+import invoice_digest
 import slack_notify
 import workflow
 from config import Config
@@ -92,6 +93,13 @@ def main() -> int:
 
     clients = workflow.Clients(config)
     app = App(token=config.slack_bot_token)
+
+    if config.slack_webhook_url and config.spring_retailer_id:
+        invoice_digest.start(clients, config.spring_retailer_id, config.slack_webhook_url)
+    else:
+        logging.getLogger(__name__).warning(
+            "Pending-invoice digest disabled: needs SLACK_WEBHOOK_URL and SPRING_RETAILER_ID."
+        )
 
     @app.command("/po-review")
     def handle_po_review(ack, command, say, respond):

@@ -45,7 +45,10 @@ range. `find_shipment_id_for_po`/`GetOrderStatusDateRange` only ever returns
 DTC/TikTok orders (`OrderRefNumber` starting `#SSUS...`) -- confirmed zero
 Target-style refs across a 65-day window (1854 records) and a narrow window
 that directly covered a known Target shipment's actual ship date (60
-records, still zero). This isn't a date-range or profile issue; the call
+records, still zero). Re-confirmed 2026-12-20, also for
+`GetTransactionStatusTimeRange`: over 2026-12-15..18 it returned 229 records,
+all DTC, none mentioning PO 10002229660 (whose three Target shipments
+went out 2026-12-16). This isn't a date-range or profile issue; the call
 appears to structurally exclude EDI/wholesale shipments. Until a working
 search exists, the Camelot shipment ID (e.g. "S0461276") must be supplied
 manually (found via Camelot's own UI) -- use get_shipment_detail directly

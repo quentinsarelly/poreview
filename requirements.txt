@@ -17,3 +17,7 @@ google-api-python-client==2.198.0
 # is pinned too, so a compatible-range bump can't change it underneath us.
 slack_bolt==1.30.0
 slack_sdk==3.43.0
+
+# IANA time zone data for zoneinfo (the 9am America/Los_Angeles digest). Slim
+# deploy images often ship without /usr/share/zoneinfo; this is the fallback.
+tzdata==2026.6

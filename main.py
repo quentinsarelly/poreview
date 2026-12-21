@@ -35,6 +35,10 @@ Usage:
     python main.py --list-invoices
     python main.py --list-invoices 2026-08-01
 
+    # The weekday 9am digest the Slack listener posts, run by hand: Target POs
+    # with an ASN sent but no invoice in Spring. --dry-run prints it instead.
+    python main.py --pending-invoices --dry-run
+
     # Push a matching draft invoice into Odoo (account.move, state=draft --
     # never posted). Uses the PO's line items directly, independent of whether
     # --create-invoice has been run in Spring. --dry-run prints what would be
@@ -49,10 +53,17 @@ from xml.dom import minidom
 from xml.etree import ElementTree
 
 import csv_po
+import invoice_digest
 import state
 import workflow
 from config import Config
-from slack_notify import format_shipment_summary, format_summary, post_shipment_summary, post_summary
+from slack_notify import (
+    format_pending_invoices,
+    format_shipment_summary,
+    format_summary,
+    post_shipment_summary,
+    post_summary,
+)
 
 _CSV_HINT = "Set them in .env, or use --from-csv."
 _ENV_HINT = "Set them in .env."
@@ -136,6 +147,13 @@ def parse_args() -> argparse.Namespace:
         metavar="YYYY-MM-DD",
         help="List invoices created on/after a date (default: today) -- replaces the "
         "manual 'export today's invoices' step in Spring's UI.",
+    )
+    parser.add_argument(
+        "--pending-invoices",
+        action="store_true",
+        help="Find Target POs whose ASN was sent but that aren't invoiced in Spring, and "
+        "post the digest to Slack (the same one the listener posts weekdays at 9am PT). "
+        "Posts nothing if none are pending. With --dry-run, prints it instead.",
     )
     return parser.parse_args()
 
@@ -272,6 +290,22 @@ def _run_prepare_invoice(po_num: str, shipment_id: str, clients: workflow.Client
     return 1
 
 
+def _run_pending_invoices(clients: workflow.Clients, args: argparse.Namespace) -> int:
+    config = clients.config
+    workflow.require_batch_env(config, _ENV_HINT)
+    retailer_id = args.retailer_id or config.spring_retailer_id
+    if args.dry_run:
+        pending = workflow.find_pending_invoices(clients, retailer_id)
+        print(format_pending_invoices(pending) if pending else "Nothing pending invoicing.")
+        return 0
+    if not config.slack_webhook_url:
+        print("SLACK_WEBHOOK_URL is not set. Set it in .env or use --dry-run.", file=sys.stderr)
+        return 1
+    count = invoice_digest.run_once(clients, retailer_id, config.slack_webhook_url)
+    print(f"Posted digest of {count} PO(s) to Slack." if count else "Nothing pending invoicing; nothing posted.")
+    return 0
+
+
 def _run_batch_review(clients: workflow.Clients, args: argparse.Namespace) -> int:
     config = clients.config
     if args.from_csv:
@@ -335,6 +369,9 @@ def _dispatch(args: argparse.Namespace, clients: workflow.Clients) -> int:
 
     if args.list_invoices:
         return _run_list_invoices(args.list_invoices, clients)
+
+    if args.pending_invoices:
+        return _run_pending_invoices(clients, args)
 
     return _run_batch_review(clients, args)
 
