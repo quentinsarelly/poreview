@@ -42,6 +42,7 @@ from slack_bolt.adapter.socket_mode import SocketModeHandler
 
 import invoice_digest
 import slack_notify
+import socket_watchdog
 import workflow
 from config import Config
 from slack_notify import (
@@ -555,7 +556,11 @@ def main() -> int:
 
         _in_background(f"po-date-override {po_num}", work)
 
-    SocketModeHandler(app, config.slack_app_token).start()
+    handler = SocketModeHandler(app, config.slack_app_token)
+    # Restarts the process if the Slack connection stays dead -- see
+    # socket_watchdog.py for the 2026-12-22 outage this guards against.
+    socket_watchdog.start(handler.client)
+    handler.start()
     return 0
 
 

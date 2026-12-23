@@ -414,6 +414,29 @@ a reliable deployment for a team to depend on. If this proves useful, move
 `slack_listener.py` (unchanged) to a small always-on VPS instead of running
 it here.
 
+## When the bot stops answering
+
+The listener runs on Railway (project `slack-target-invoice`, service
+`worker`). "Online" in Railway and a posted 9am digest do **not** prove slash
+commands work: the digest uses the webhook, not the Socket Mode connection the
+commands need.
+
+```bash
+railway link            # once: pick slack-target-invoice / production / worker
+railway logs --deployment --since 1h -n 5000
+railway restart --service worker
+```
+
+A healthy listener is almost silent: `Bolt app is running!` at startup, a
+reconnect every ~5 hours, and the digest lines. `on_error ... BrokenPipeError`
+every ~10 seconds means the connection is dead. That happened on 2026-12-22:
+it went unnoticed for ~34 hours and was fixed by a restart.
+`socket_watchdog.py` now does that automatically: after 5 minutes with no
+answer from Slack it logs `no pong for …s` and exits with code 3, and Railway's
+restart-on-failure policy brings it back. If you see that line repeating,
+something persistent is wrong, such as a revoked `SLACK_APP_TOKEN` or a Slack
+outage. Railway stops after 10 consecutive restarts.
+
 ## Project layout
 
 | File | Purpose |

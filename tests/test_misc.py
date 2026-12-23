@@ -9,7 +9,7 @@ from price_list import _parse_price
 # listener and CLI included, which have no other tests -- fails CI.
 MODULES = [
     "camelot_client", "compare", "compare_shipment", "config", "csv_po",
-    "invoice_digest", "invoicing", "main", "odoo_client", "price_list",
+    "invoice_digest", "invoicing", "main", "odoo_client", "price_list", "socket_watchdog",
     "slack_listener", "slack_notify", "spring_client", "state", "workflow",
 ]
 
