@@ -1,0 +1,3 @@
+# Test-only dependencies, on top of requirements.txt. Not installed on deploy.
+-r requirements.txt
+pytest==9.2.0
